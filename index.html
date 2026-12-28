@@ -328,6 +328,7 @@
       artIndex: 0,
       catColor: 0,
       showCat: true,
+      showPeachCat: true,
       showPlant: true,
       showCoffee: true,
       showBeanbag: true,
@@ -615,7 +616,7 @@
     const CAM_PRESETS = {
       overview: { pos: new THREE.Vector3(16.5, 13.8, 16.5), target: new THREE.Vector3(-0.6, 1.5, -0.4) },
       desk:     { pos: new THREE.Vector3(1.2, 4.3, 2.2),    target: new THREE.Vector3(-5.6, 2.1, -1.9) },
-      cat:      { pos: new THREE.Vector3(4.2, 4.0, 5.6),    target: new THREE.Vector3(0.1, 0.6, 1.2) },
+      cat:      { pos: new THREE.Vector3(3.6, 3.2, 5.8),    target: new THREE.Vector3(0.0, 0.72, 1.9) },
       vinyl:    { pos: new THREE.Vector3(4.6, 4.5, 0.8),    target: new THREE.Vector3(2.2, 1.8, -5.8) }
     };
     let camLerpGoal = null;
@@ -1206,6 +1207,124 @@
     scene.add(catGroup);
     tagInteractive(catGroup, 'cat', '🐱 3D 陪伴小猫 · 点击抚摸');
 
+    // --- H2. SCULPTED 3D SWAYING PEACH CAT HOLDING A RED HEART (+0.58, +2.38) ---
+    const peachCatGroup = new THREE.Group();
+    peachCatGroup.position.set(0.58, 0.05, 2.38);
+    peachCatGroup.rotation.y = Math.PI * 0.22; // Faces cozy front-right viewer angle
+
+    const peachSwayPivot = new THREE.Group();
+    peachCatGroup.add(peachSwayPivot);
+
+    const mochiWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfffcf7, roughness: 0.78, metalness: 0.0 });
+    const mochiOutlineBrown = new THREE.MeshStandardMaterial({ color: 0x4a3228, roughness: 0.35 });
+    const mochiPinkEar = new THREE.MeshStandardMaterial({ color: 0xf7b2a6, roughness: 0.8 });
+    const mochiBlushMat = new THREE.MeshStandardMaterial({ color: 0xffb3c1, roughness: 0.85, transparent: true, opacity: 0.72 });
+    const mochiMouthMat = new THREE.MeshStandardMaterial({ color: 0xb86b5e, roughness: 0.65 });
+    const mochiHeartMat = new THREE.MeshStandardMaterial({ color: 0xff5a52, emissive: 0xff4540, emissiveIntensity: 0.22, roughness: 0.38, metalness: 0.05 });
+
+    // Chubby upright mochi torso
+    const pBody = enableShadow(new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 18), mochiWhiteMat));
+    pBody.scale.set(0.95, 1.15, 0.86);
+    pBody.position.set(0, 0.44, 0);
+    peachSwayPivot.add(pBody);
+
+    // Two stubby little alternating bouncing feet
+    const peachLeftFoot = enableShadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.12, 8, 12), mochiWhiteMat));
+    peachLeftFoot.position.set(-0.15, 0.11, 0.04);
+    peachSwayPivot.add(peachLeftFoot);
+
+    const peachRightFoot = enableShadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.12, 8, 12), mochiWhiteMat));
+    peachRightFoot.position.set(0.15, 0.11, 0.04);
+    peachSwayPivot.add(peachRightFoot);
+
+    // Two little curved white arms clasped together cradling the heart!
+    const pLeftArm = enableShadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.22, 8, 12), mochiWhiteMat));
+    pLeftArm.position.set(-0.14, 0.46, 0.28);
+    pLeftArm.rotation.z = 1.15; pLeftArm.rotation.x = 0.3;
+    peachSwayPivot.add(pLeftArm);
+
+    const pRightArm = enableShadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.22, 8, 12), mochiWhiteMat));
+    pRightArm.position.set(0.14, 0.46, 0.28);
+    pRightArm.rotation.z = -1.15; pRightArm.rotation.x = 0.3;
+    peachSwayPivot.add(pRightArm);
+
+    // Plump 3D Beveled Coral-Red Heart held right above clasped paws!
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, -0.14);
+    heartShape.bezierCurveTo(0.18, -0.02, 0.24, 0.14, 0.11, 0.18);
+    heartShape.bezierCurveTo(0.04, 0.20, 0.0, 0.13, 0, 0.08);
+    heartShape.bezierCurveTo(0.0, 0.13, -0.04, 0.20, -0.11, 0.18);
+    heartShape.bezierCurveTo(-0.24, 0.14, -0.18, -0.02, 0, -0.14);
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+      depth: 0.06, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: 0.032, bevelThickness: 0.032
+    });
+    heartGeo.center();
+    const peachHeart = enableShadow(new THREE.Mesh(heartGeo, mochiHeartMat));
+    peachHeart.position.set(0, 0.57, 0.36);
+    peachSwayPivot.add(peachHeart);
+
+    // Oversized squishy rounded Mochi Head!
+    const peachHeadGroup = new THREE.Group();
+    peachHeadGroup.position.set(0, 1.02, 0.02);
+    const pHead = enableShadow(new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 20), mochiWhiteMat));
+    pHead.scale.set(1.24, 0.96, 1.02);
+    peachHeadGroup.add(pHead);
+
+    // Cute pointed ears with peach-pink inner triangles
+    [-0.36, 0.36].forEach((ex, i) => {
+      const ear = enableShadow(new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 12), mochiWhiteMat));
+      ear.scale.set(1.0, 1.0, 0.7);
+      ear.position.set(ex, 0.32, -0.02);
+      ear.rotation.z = i === 0 ? 0.42 : -0.42;
+      peachHeadGroup.add(ear);
+
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.19, 10), mochiPinkEar);
+      inner.scale.set(1.0, 1.0, 0.55);
+      inner.position.set(ex * 0.97, 0.31, 0.06);
+      inner.rotation.z = i === 0 ? 0.42 : -0.42;
+      peachHeadGroup.add(inner);
+    });
+
+    // Dark brown button eyes + tiny white glossy catchlights
+    [-0.17, 0.17].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), mochiOutlineBrown);
+      eye.position.set(ex, -0.02, 0.405);
+      peachHeadGroup.add(eye);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      shine.position.set(ex - 0.016, 0.0, 0.445);
+      peachHeadGroup.add(shine);
+    });
+
+    // Soft rosy oval blush cheeks
+    [-0.29, 0.29].forEach(bx => {
+      const blush = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), mochiBlushMat);
+      blush.scale.set(1.3, 0.65, 0.35);
+      blush.position.set(bx, -0.08, 0.37);
+      peachHeadGroup.add(blush);
+    });
+
+    // Happy little open smiling mouth
+    const pMouth = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 10), mochiMouthMat);
+    pMouth.rotation.x = Math.PI;
+    pMouth.scale.set(0.95, 1.0, 0.45);
+    pMouth.position.set(0, -0.09, 0.415);
+    peachHeadGroup.add(pMouth);
+    const pMouthRim = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 12, Math.PI), mochiOutlineBrown);
+    pMouthRim.rotation.z = Math.PI;
+    pMouthRim.position.set(0, -0.045, 0.425);
+    peachHeadGroup.add(pMouthRim);
+
+    peachSwayPivot.add(peachHeadGroup);
+
+    // Cute little white tail poking out the back
+    const peachTail = enableShadow(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.22, 8, 10), mochiWhiteMat));
+    peachTail.position.set(0, 0.34, -0.34);
+    peachTail.rotation.x = -0.85;
+    peachSwayPivot.add(peachTail);
+
+    scene.add(peachCatGroup);
+    tagInteractive(peachCatGroup, 'peachCat', '🍑 蜜桃比心猫 · 点击和它一起摇摆比心 ❤️');
+
     // --- I. PLUSH BEANBAG POUF (+3.2, +3.1) ---
     const beanbagGroup = new THREE.Group();
     beanbagGroup.position.set(3.2, 0, 3.1);
@@ -1422,6 +1541,7 @@
 
       // Props visibility
       catGroup.visible = state.showCat;
+      peachCatGroup.visible = state.showPeachCat;
       plantGroup.visible = state.showPlant;
       coffeeGroup.visible = state.showCoffee;
       beanbagGroup.visible = state.showBeanbag;
@@ -1438,7 +1558,7 @@
     const pointer = new THREE.Vector2();
     const hoverTooltip = document.getElementById('hoverTooltip');
     let downX = 0, downY = 0;
-    let catHappyUntil = 0, plantPerkUntil = 0, steamBoostUntil = 0;
+    let catHappyUntil = 0, peachHappyUntil = 0, plantPerkUntil = 0, steamBoostUntil = 0;
 
     function getHit(clientX, clientY) {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1447,7 +1567,9 @@
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
       for (const h of hits) {
-        if (h.object.visible && h.object.parent?.visible !== false) return h.object.userData;
+        let vis = true;
+        for (let o = h.object; o; o = o.parent) { if (!o.visible) { vis = false; break; } }
+        if (vis) return h.object.userData;
       }
       return null;
     }
@@ -1504,6 +1626,11 @@
           state.petCount += 1; catHappyUntil = now + 2600; audio.playSfx('purr');
           spawn3DFx(-0.65, 1.1, 1.7, 0xfda4af, 12);
           showToast('🐱', `3D 小猫开心地蹭了蹭你（已抚摸 ${state.petCount} 次）`);
+          break;
+        case 'peachCat':
+          state.petCount += 1; peachHappyUntil = now + 3000; audio.playSfx('chime');
+          spawn3DFx(0.58, 1.5, 2.38, 0xff5a52, 14);
+          showToast('🍑', `蜜桃猫捧着红心向你加速摇摆：爱你哟 ❤️（已互动 ${state.petCount} 次）`);
           break;
         case 'plant':
           plantPerkUntil = now + 2600; audio.playSfx('chime');
@@ -1575,6 +1702,20 @@
       catTorso.scale.y = 0.68 + Math.sin(now * 0.003) * 0.025;
       catHeadGroup.position.y = 0.52 + (happy ? Math.sin(now * 0.018) * 0.06 : 0);
       catTailPivot.rotation.y = Math.sin(now * (happy ? 0.014 : 0.0028)) * (happy ? 0.35 : 0.14);
+
+      // Swaying Peach Cat left-right dance + alternating little feet + pulsing heart!
+      const pHappy = now < peachHappyUntil;
+      const pSpeed = pHappy ? 0.011 : 0.0046;
+      const sway = Math.sin(now * pSpeed);
+      peachSwayPivot.rotation.z = sway * (pHappy ? 0.24 : 0.16);
+      peachSwayPivot.position.y = Math.abs(Math.sin(now * pSpeed)) * (pHappy ? 0.18 : 0.055);
+      peachHeadGroup.rotation.z = sway * 0.08;
+      peachLeftFoot.position.y  = 0.11 + Math.max(0, sway) * 0.11;
+      peachRightFoot.position.y = 0.11 + Math.max(0, -sway) * 0.11;
+      peachLeftFoot.rotation.x  = -Math.max(0, sway) * 0.35;
+      peachRightFoot.rotation.x = -Math.max(0, -sway) * 0.35;
+      peachHeart.scale.setScalar(1 + Math.abs(sway) * (pHappy ? 0.18 : 0.08));
+      peachTail.rotation.z = -sway * 0.25;
 
       // Plant subtle sway + watering perk
       const perk = now < plantPerkUntil ? 1.12 : 1.0;
@@ -1746,7 +1887,7 @@
       });
 
       const propsGrid = document.getElementById('propsGrid');
-      [{ key: 'showCat', label: '陪伴小猫', icon: '🐱' }, { key: 'showPlant', label: '龟背竹', icon: '🌿' }, { key: 'showCoffee', label: '热拿铁', icon: '☕' }, { key: 'showBeanbag', label: '懒人沙发', icon: '🛋️' }].forEach(item => {
+      [{ key: 'showCat', label: '陪伴小猫', icon: '🐱' }, { key: 'showPeachCat', label: '蜜桃比心猫', icon: '🍑' }, { key: 'showPlant', label: '龟背竹', icon: '🌿' }, { key: 'showCoffee', label: '热拿铁', icon: '☕' }, { key: 'showBeanbag', label: '懒人沙发', icon: '🛋️' }].forEach(item => {
         const b = document.createElement('button');
         b.dataset.prop = item.key;
         b.className = 'pill-btn prop-btn flex items-center justify-between px-2.5 py-2 rounded-xl border text-xs cursor-pointer';
