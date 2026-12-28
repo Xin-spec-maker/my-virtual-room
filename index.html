@@ -84,14 +84,17 @@
         <span id="liveClock">--:--</span>
       </div>
 
-      <!-- Quick Audio Toggle + Random Next -->
+      <!-- Quick Audio Toggle + Mode + Next -->
       <div class="flex items-center gap-1">
         <button id="quickMusicBtn" class="pill-btn text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] flex items-center gap-1.5 cursor-pointer">
           <span id="quickMusicIcon">💿</span>
           <span id="quickMusicLabel">轻音乐</span>
         </button>
-        <button id="quickNextBtn" class="pill-btn text-xs px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer" title="随机切换下一首轻音乐">
+        <button id="quickModeBtn" class="pill-btn text-xs px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer" title="切换随机连播 / 单曲循环">
           🔀
+        </button>
+        <button id="quickNextBtn" class="pill-btn text-xs px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer" title="切换下一首轻音乐">
+          ⏭️
         </button>
       </div>
 
@@ -197,20 +200,25 @@
           <!-- Audio Mixer -->
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-[var(--foreground)]">🎧 房间声景 · 随机连播</span>
+              <span class="text-xs font-semibold text-[var(--foreground)]">🎧 房间声景</span>
               <span id="audioStatus" class="text-xs text-[var(--muted-foreground)]">静音</span>
             </div>
 
-            <!-- Now Playing + Random Next -->
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
-              <span id="nowPlayingTrack" class="text-xs text-[var(--foreground)] truncate">🎵 深夜焦糖拿铁</span>
-              <button id="nextTrackBtn" class="pill-btn text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer shrink-0">
-                🔀 切歌
-              </button>
+            <!-- Now Playing + Mode Toggle + Next -->
+            <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              <span id="nowPlayingTrack" class="text-xs text-[var(--foreground)] truncate">🎹 经典初遇钢琴</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="playModeBtn" class="pill-btn text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer" title="切换随机连播 / 单曲循环">
+                  🔀 随机
+                </button>
+                <button id="nextTrackBtn" class="pill-btn text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer" title="切到下一首">
+                  ⏭️
+                </button>
+              </div>
             </div>
 
-            <!-- 6-Track Playlist Pills -->
-            <div id="playlistGrid" class="grid grid-cols-2 gap-1.5"></div>
+            <!-- 10-Track Playlist Pills -->
+            <div id="playlistGrid" class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-0.5"></div>
 
             <div class="space-y-2 pt-1">
               <div class="flex items-center justify-between gap-2">
@@ -324,6 +332,8 @@
         showCoffee: true,
         showBeanbag: true,
         lofiPlaying: false,
+        playMode: 'shuffle',  // 'shuffle' | 'loop'
+        trackIdx: 0,          // defaults to Classic V1 Pure Piano
         rainSound: false,
         lofiVolume: 55,
         rainVolume: 45,
@@ -531,19 +541,79 @@
       // ============================================================
       const PLAYLIST = [
         {
-          id: 'midnight_latte',
-          icon: '☕',
-          name: '深夜焦糖拿铁',
-          style: 'rhodes',
-          barMs: 2500,
-          barsPerSong: 12,
+          id: 'classic_v1',
+          icon: '🎹',
+          name: '经典初遇钢琴',
+          style: 'classic_v1',
+          barMs: 2600,
+          barsPerSong: 16,
+          sparkleChance: 0.65,
           chords: [
-            [174.61, 220.00, 261.63, 329.63], // Fmaj7
+            [174.61, 220.00, 261.63, 329.63], // Fmaj7 (原版第一首!)
             [164.81, 196.00, 246.94, 293.66], // Em7
             [146.83, 174.61, 220.00, 261.63], // Dm7
             [130.81, 164.81, 196.00, 246.94]  // Cmaj7
-          ],
-          melody: [523.25, 659.25, 587.33, 493.88, 440.00, 523.25, 392.00, 493.88]
+          ]
+        },
+        {
+          id: 'misty_night_piano',
+          icon: '🌫️',
+          name: '雾夜温柔和弦',
+          style: 'classic_v1',
+          barMs: 2750,
+          barsPerSong: 16,
+          sparkleChance: 0.55,
+          chords: [
+            [196.00, 246.94, 293.66, 369.99], // Gmaj7
+            [185.00, 220.00, 277.18, 329.63], // F#m7
+            [164.81, 196.00, 246.94, 293.66], // Em7
+            [146.83, 185.00, 220.00, 277.18]  // Dmaj7
+          ]
+        },
+        {
+          id: 'candlelight_piano',
+          icon: '🕯️',
+          name: '烛光慢板钢琴',
+          style: 'classic_v1',
+          barMs: 2900,
+          barsPerSong: 16,
+          sparkleChance: 0.5,
+          chords: [
+            [207.65, 261.63, 311.13, 392.00], // Abmaj7
+            [196.00, 233.08, 293.66, 349.23], // Gm7
+            [174.61, 207.65, 261.63, 311.13], // Fm7
+            [155.56, 196.00, 233.08, 293.66]  // Ebmaj7
+          ]
+        },
+        {
+          id: 'cloud_nine_keys',
+          icon: '☁️',
+          name: '云端白日梦',
+          style: 'classic_v1',
+          barMs: 2550,
+          barsPerSong: 16,
+          sparkleChance: 0.65,
+          chords: [
+            [146.83, 185.00, 220.00, 277.18], // Dmaj7
+            [138.59, 164.81, 207.65, 246.94], // C#m7
+            [123.47, 146.83, 185.00, 220.00], // Bm7
+            [110.00, 138.59, 164.81, 207.65]  // Amaj7
+          ]
+        },
+        {
+          id: 'solitude_3am',
+          icon: '🌌',
+          name: '凌晨三点独白',
+          style: 'classic_v1',
+          barMs: 2850,
+          barsPerSong: 16,
+          sparkleChance: 0.45,
+          chords: [
+            [174.61, 207.65, 261.63, 311.13], // Fm7
+            [155.56, 196.00, 233.08, 293.66], // Ebmaj7
+            [138.59, 174.61, 207.65, 261.63], // Dbmaj7
+            [130.81, 155.56, 196.00, 233.08]  // Cm7
+          ]
         },
         {
           id: 'sakura_box',
@@ -629,7 +699,8 @@
           this.rainGain = null;
           this.rainNode = null;
           this.lofiTimer = null;
-          this.trackIdx = Math.floor(Math.random() * PLAYLIST.length);
+          this.trackIdx = (typeof state.trackIdx === 'number' && state.trackIdx >= 0 && state.trackIdx < PLAYLIST.length)
+            ? state.trackIdx : 0;
           this.barCount = 0;
           this.onTrackChange = null;
         }
@@ -674,7 +745,9 @@
             next = (next + 1 + Math.floor(Math.random() * (PLAYLIST.length - 1))) % PLAYLIST.length;
           }
           this.trackIdx = next;
+          state.trackIdx = next;
           this.barCount = 0;
+          saveState();
           return next;
         }
 
@@ -697,6 +770,60 @@
           osc.stop(start + dur + 0.06);
         }
 
+        // Exact original V1 warm pure-piano chord sound!
+        playClassicV1Chord(notes, now, sparkleChance = 0.65) {
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const env = this.ctx.createGain();
+
+            osc.type = 'triangle';
+            osc2.type = 'sine';
+            osc.frequency.value = freq;
+            osc2.frequency.value = freq * 2.002;
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1100, now);
+            filter.frequency.exponentialRampToValueAtTime(420, now + 2.4);
+
+            const start = now + idx * 0.055;
+            env.gain.setValueAtTime(0.0001, start);
+            env.gain.linearRampToValueAtTime(0.16, start + 0.06);
+            env.gain.exponentialRampToValueAtTime(0.001, start + 2.7);
+
+            const subGain = this.ctx.createGain();
+            subGain.gain.value = 0.25;
+
+            osc.connect(filter);
+            osc2.connect(subGain);
+            subGain.connect(filter);
+            filter.connect(env);
+            env.connect(this.lofiGain);
+
+            osc.start(start);
+            osc2.start(start);
+            osc.stop(start + 2.8);
+            osc2.stop(start + 2.8);
+          });
+
+          if (Math.random() < sparkleChance) {
+            const melFreq = notes[Math.floor(Math.random() * notes.length)] * 2;
+            const mOsc = this.ctx.createOscillator();
+            const mEnv = this.ctx.createGain();
+            mOsc.type = 'sine';
+            mOsc.frequency.value = melFreq;
+            const t = now + 1.15;
+            mEnv.gain.setValueAtTime(0.0001, t);
+            mEnv.gain.linearRampToValueAtTime(0.08, t + 0.04);
+            mEnv.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+            mOsc.connect(mEnv);
+            mEnv.connect(this.lofiGain);
+            mOsc.start(t);
+            mOsc.stop(t + 1.3);
+          }
+        }
+
         playTrackBar() {
           if (!state.lofiPlaying || !this.ctx) return;
           const track = this.getCurrentTrack();
@@ -704,25 +831,16 @@
           const chord = track.chords[this.barCount % track.chords.length];
           const dur = (track.barMs / 1000) * 1.08;
 
-          if (track.style === 'rhodes') {
-            chord.forEach((f, i) => {
-              this.playTone(f, now + i * 0.055, dur, 0.14, 'triangle', 1050);
-              this.playTone(f * 2.002, now + i * 0.055, dur * 0.75, 0.035, 'sine', 1600);
-            });
-            const m1 = track.melody[(this.barCount * 2) % track.melody.length];
-            const m2 = track.melody[(this.barCount * 2 + 1) % track.melody.length];
-            this.playTone(m1, now + 0.75, 0.9, 0.075, 'sine', 1800);
-            if (Math.random() > 0.25) this.playTone(m2, now + 1.55, 0.9, 0.065, 'sine', 1800);
+          if (track.style === 'classic_v1') {
+            this.playClassicV1Chord(chord, now, track.sparkleChance ?? 0.65);
           } else if (track.style === 'musicbox') {
-            // Soft pad root + crystalline music-box arpeggio
             this.playTone(chord[0], now, dur, 0.09, 'sine', 600);
-            const arp = [chord[1] * 2, chord[2] * 2, chord[3] * 2, track.melody[this.barCount % track.melody.length] * 1.0];
+            const arp = [chord[1] * 2, chord[2] * 2, chord[3] * 2, track.melody[this.barCount % track.melody.length]];
             arp.forEach((f, i) => {
               this.playTone(f, now + i * 0.42, 0.85, 0.085, 'sine', 2600);
               this.playTone(f * 2, now + i * 0.42, 0.32, 0.02, 'triangle', 3200);
             });
           } else if (track.style === 'felt') {
-            // Warm mellow felt piano chords + tender solo note
             chord.forEach((f, i) => {
               this.playTone(f, now + i * 0.09, dur * 1.1, 0.13, 'sine', 780);
             });
@@ -730,13 +848,11 @@
             this.playTone(m, now + 0.9, 1.4, 0.08, 'triangle', 950);
             this.playTone(m * 1.5, now + 1.85, 1.0, 0.045, 'sine', 1100);
           } else if (track.style === 'harp') {
-            // Flowing pentatonic harp / koto plucks
             const notes = [...chord, chord[1] * 2, track.melody[this.barCount % track.melody.length]];
             notes.forEach((f, i) => {
               this.playTone(f, now + i * 0.26, 1.05, 0.09, 'triangle', 1500);
             });
           } else if (track.style === 'marimba') {
-            // Light bouncy bossa marimba rhythm
             this.playTone(chord[0], now, 0.7, 0.11, 'sine', 650);
             this.playTone(chord[0] * 1.5, now + 0.95, 0.6, 0.08, 'sine', 650);
             [0, 0.45, 0.9, 1.35].forEach((offset, idx) => {
@@ -746,7 +862,6 @@
             const m = track.melody[this.barCount % track.melody.length];
             this.playTone(m, now + 0.65, 0.55, 0.07, 'triangle', 1500);
           } else {
-            // Kalimba warm wooden plucks
             this.playTone(chord[0], now, dur * 0.9, 0.09, 'sine', 650);
             const pattern = [chord[1] * 2, chord[3] * 2, chord[2] * 2, track.melody[this.barCount % track.melody.length]];
             pattern.forEach((f, i) => {
@@ -755,8 +870,8 @@
           }
 
           this.barCount++;
-          // Auto-shuffle to a new random track after finishing the song!
-          if (this.barCount >= track.barsPerSong) {
+          // Only auto-switch when in 'shuffle' mode; stay locked on current song in 'loop' mode!
+          if (state.playMode !== 'loop' && this.barCount >= track.barsPerSong) {
             this.pickRandomTrack(true);
             const nextT = this.getCurrentTrack();
             if (this.onTrackChange) this.onTrackChange(nextT, true);
@@ -778,14 +893,23 @@
           this.stopLofi();
           if (typeof forceTrackIdx === 'number') {
             this.trackIdx = forceTrackIdx % PLAYLIST.length;
+            state.trackIdx = this.trackIdx;
             this.barCount = 0;
+            saveState();
           }
           this.playTrackBar();
         }
 
-        nextRandomTrack() {
+        nextTrack() {
           this.ensureCtx();
-          this.pickRandomTrack(true);
+          if (state.playMode === 'loop') {
+            this.trackIdx = (this.trackIdx + 1) % PLAYLIST.length;
+            state.trackIdx = this.trackIdx;
+            this.barCount = 0;
+            saveState();
+          } else {
+            this.pickRandomTrack(true);
+          }
           state.lofiPlaying = true;
           this.stopLofi();
           this.playTrackBar();
@@ -2220,7 +2344,8 @@
         if (state.lofiPlaying) {
           audio.startLofi();
           const t = audio.getCurrentTrack();
-          showToast(t.icon, `黑胶唱机开始旋转 · 随机播放「${t.name}」`);
+          const modeLabel = state.playMode === 'loop' ? '单曲循环' : '随机连播';
+          showToast(t.icon, `黑胶唱机开始旋转 · ${modeLabel}「${t.name}」`);
         } else {
           audio.stopLofi();
           showToast('⏸️', '暂停了黑胶轻音乐');
@@ -2228,10 +2353,24 @@
         syncUI();
       }
 
-      function playRandomNext() {
-        const t = audio.nextRandomTrack();
+      function togglePlayMode() {
+        state.playMode = state.playMode === 'loop' ? 'shuffle' : 'loop';
+        audio.playSfx('click');
+        const t = audio.getCurrentTrack();
+        if (state.playMode === 'loop') {
+          showToast('🔁', `已切换为「单曲循环」：将一直循环播放「${t.name}」`);
+        } else {
+          showToast('🔀', '已切换为「随机连播」：播完当前曲目后自动随机切歌');
+        }
+        saveState();
+        syncUI();
+      }
+
+      function playNextTrack() {
+        const t = audio.nextTrack();
         spawnFloater(7.1, 0.9, 2.5, `${t.icon} ${t.name}`, '#fde68a');
-        showToast('🔀', `随机切换至：「${t.name}」`);
+        const prefix = state.playMode === 'loop' ? '🔁 单曲循环' : '🔀 随机切换';
+        showToast(state.playMode === 'loop' ? '🔁' : '🔀', `${prefix}：「${t.name}」`);
         syncUI();
       }
 
@@ -2332,7 +2471,7 @@
           toggleGrid.appendChild(btn);
         });
 
-        // 6-Track Playlist Pills
+        // 10-Track Playlist Pills (First 5 are Pure V1-style Piano)
         const playlistGrid = document.getElementById('playlistGrid');
         playlistGrid.innerHTML = '';
         PLAYLIST.forEach((tr, idx) => {
@@ -2343,7 +2482,8 @@
           btn.addEventListener('click', () => {
             state.lofiPlaying = true;
             audio.startLofi(idx);
-            showToast(tr.icon, `正在播放：「${tr.name}」（播完自动随机下一首）`);
+            const tip = state.playMode === 'loop' ? '单曲循环中' : '播完自动随机切歌';
+            showToast(tr.icon, `正在播放：「${tr.name}」（${tip}）`);
             syncUI();
           });
           playlistGrid.appendChild(btn);
@@ -2410,15 +2550,25 @@
           dot.style.background = active ? '#4ade80' : 'var(--muted-foreground)';
         });
 
-        // Audio buttons & active track
+        // Audio buttons, mode & active track
         const curTrack = audio.getCurrentTrack();
+        const isLoop = state.playMode === 'loop';
         const qBtn = document.getElementById('quickMusicBtn');
         setActiveClass(qBtn, state.lofiPlaying);
         document.getElementById('quickMusicLabel').textContent = state.lofiPlaying ? curTrack.name : '轻音乐';
         document.getElementById('nowPlayingTrack').textContent = `${curTrack.icon} ${curTrack.name}`;
 
+        const qModeBtn = document.getElementById('quickModeBtn');
+        qModeBtn.textContent = isLoop ? '🔁' : '🔀';
+        qModeBtn.title = isLoop ? '当前：单曲循环（点击切回随机连播）' : '当前：随机连播（点击切为单曲循环）';
+        setActiveClass(qModeBtn, isLoop);
+
+        const pModeBtn = document.getElementById('playModeBtn');
+        pModeBtn.textContent = isLoop ? '🔁 单曲循环' : '🔀 随机连播';
+        setActiveClass(pModeBtn, isLoop);
+
         document.querySelectorAll('.track-btn').forEach(b => {
-          setActiveClass(b, state.lofiPlaying && Number(b.dataset.track) === audio.trackIdx);
+          setActiveClass(b, Number(b.dataset.track) === audio.trackIdx && state.lofiPlaying);
         });
 
         setActiveClass(document.getElementById('lofiToggleBtn'), state.lofiPlaying);
@@ -2427,8 +2577,9 @@
         document.getElementById('rainVol').value = state.rainVolume;
 
         const audioStatus = document.getElementById('audioStatus');
-        if (state.lofiPlaying && state.rainSound) audioStatus.textContent = '音乐 + 雨声';
-        else if (state.lofiPlaying) audioStatus.textContent = '随机连播中';
+        const modeTxt = isLoop ? '单曲循环' : '随机连播';
+        if (state.lofiPlaying && state.rainSound) audioStatus.textContent = `${modeTxt} + 雨声`;
+        else if (state.lofiPlaying) audioStatus.textContent = modeTxt;
         else if (state.rainSound) audioStatus.textContent = '雨声播放中';
         else audioStatus.textContent = '静音';
       }
@@ -2461,8 +2612,10 @@
       });
 
       document.getElementById('quickMusicBtn').addEventListener('click', toggleLofiMusic);
-      document.getElementById('quickNextBtn').addEventListener('click', playRandomNext);
-      document.getElementById('nextTrackBtn').addEventListener('click', playRandomNext);
+      document.getElementById('quickModeBtn').addEventListener('click', togglePlayMode);
+      document.getElementById('playModeBtn').addEventListener('click', togglePlayMode);
+      document.getElementById('quickNextBtn').addEventListener('click', playNextTrack);
+      document.getElementById('nextTrackBtn').addEventListener('click', playNextTrack);
       document.getElementById('lofiToggleBtn').addEventListener('click', toggleLofiMusic);
       document.getElementById('rainToggleBtn').addEventListener('click', toggleRainSound);
 
