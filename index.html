@@ -47,7 +47,7 @@
     .pill-btn:active { transform: scale(0.97); }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
   <!-- Top Header Bar -->
   <header class="border-b border-[var(--border)] bg-[var(--card)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
     <div class="flex items-center gap-2 min-w-0">
@@ -109,25 +109,25 @@
       <div id="canvasWrap" class="relative flex-1 w-full h-full">
         <!-- Camera Presets & Grid Bar (Floating Top-Left) -->
         <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
-          <button data-cam="overview" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
+          <button data-cam="overview" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
             🏠 全景
           </button>
-          <button data-cam="desk" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
+          <button data-cam="desk" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
             💻 书桌
           </button>
-          <button data-cam="cat" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
+          <button data-cam="cat" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
             🐱 小猫
           </button>
-          <button data-cam="vinyl" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
+          <button data-cam="vinyl" class="cam-btn pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm">
             💿 黑胶
           </button>
-          <button id="gridToggleBtn" class="pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm" title="显示地板扩建规划网格">
+          <button id="gridToggleBtn" class="pill-btn text-xs px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--accent)] cursor-pointer shadow-sm" title="显示地板扩建规划网格">
             📐 扩建网格
           </button>
         </div>
 
         <!-- Subtle 3D Orbit Hint (Top-Right) -->
-        <div class="pointer-events-none hidden sm:flex absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-[var(--card)]/75 backdrop-blur border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+        <div class="pointer-events-none hidden sm:flex absolute top-3 right-3 z-20 px-2.5 py-1 rounded-lg bg-[var(--card)] backdrop-blur border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
           🖱️ 拖拽旋转 360° · 滚轮/双指缩放 · 点击家具互动
         </div>
 
@@ -139,7 +139,7 @@
 
         <!-- Floating Bottom Status Bar -->
         <div class="pointer-events-none absolute left-3 bottom-3 right-3 flex items-end justify-between gap-2 z-20">
-          <div class="pointer-events-auto max-w-md px-3 py-2 rounded-xl bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] shadow-sm text-xs text-[var(--foreground)] flex items-center gap-2">
+          <div class="pointer-events-auto max-w-md px-3 py-2 rounded-xl bg-[var(--card)] backdrop-blur border border-[var(--border)] shadow-sm text-xs text-[var(--foreground)] flex items-center gap-2">
             <span id="toastIcon">✨</span>
             <span id="toastText">欢迎来到 3D 升级版大房间！可自由 360° 旋转缩放，点击家具与小猫互动。</span>
           </div>
@@ -599,6 +599,7 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
+    renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
     wrap.insertBefore(renderer.domElement, wrap.firstChild);
 
     const controls = new OrbitControls(camera, renderer.domElement);
