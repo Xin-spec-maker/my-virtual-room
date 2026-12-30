@@ -219,12 +219,12 @@
           <!-- Audio Mixer -->
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-[var(--foreground)]">🎧 房间声景（10 首）</span>
+              <span id="playlistHeader" class="text-xs font-semibold text-[var(--foreground)]">🎧 房间声景（15 首）</span>
               <span id="audioStatus" class="text-xs text-[var(--muted-foreground)]">静音</span>
             </div>
 
             <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
-              <span id="nowPlayingTrack" class="text-xs text-[var(--foreground)] truncate">🎹 经典初遇钢琴</span>
+              <span id="nowPlayingTrack" class="text-xs text-[var(--foreground)] truncate">🌕 初见·月球来信</span>
               <div class="flex items-center gap-1 shrink-0">
                 <button id="playModeBtn" class="pill-btn text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)] cursor-pointer">
                   🔀 随机连播
@@ -235,7 +235,15 @@
               </div>
             </div>
 
-            <div id="playlistGrid" class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-0.5"></div>
+            <div id="playlistGrid" class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto custom-scroll pr-0.5"></div>
+
+            <!-- Local Audio Import (supports user's own MP3/M4A/WAV) -->
+            <div>
+              <input id="localMusicInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" multiple class="hidden" />
+              <button id="importMusicBtn" class="pill-btn w-full text-xs py-1.5 px-2.5 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center gap-1.5">
+                <span>📂</span><span>导入本地原曲（支持 MP3 / M4A）</span>
+              </button>
+            </div>
 
             <div class="space-y-2 pt-1">
               <div class="flex items-center justify-between gap-2">
@@ -424,9 +432,90 @@
     ];
 
     // ============================================================
-    // 3. 10-TRACK AUDIO ENGINE (EXACT V1 PURE PIANO + LOOP/SHUFFLE)
+    // 3. 15-TRACK CONCERT PIANO & AUDIO ENGINE + LOCAL AUDIO IMPORT
     // ============================================================
+    const NOTE_SEMI = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+    function N(name) {
+      if (!name) return 0;
+      const m = /^([A-G][#b]?)(\d)$/.exec(name);
+      if (!m) return 0;
+      const midi = (Number(m[2]) + 1) * 12 + NOTE_SEMI[m[1]];
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
     const PLAYLIST = [
+      // === 月球与记忆 · 叙事钢琴集 (To the Moon / Born a Stranger 风格) ===
+      {
+        id: 'to_the_moon_stranger', icon: '🌕', name: '初见·月球来信', style: 'narrative_piano',
+        beatSec: 0.39, beatsPerBar: 8, barsPerSong: 16, hasStrings: true,
+        bars: [
+          { arp: ['E2','B2','F#3','G3','B3','G3','F#3','B2'], mel: [['B4',0,1.6],['E5',2,1.6],['F#5',4,1.2],['G5',5.5,1.2],['F#5',7,1.0]], pad: ['E3','B3'] },
+          { arp: ['C2','G2','D3','E3','G3','E3','D3','G2'],    mel: [['E5',0,2.2],['D5',2.5,1.4],['C5',4,1.8],['B4',6,2.0]], pad: ['C3','G3'] },
+          { arp: ['G2','D3','A3','B3','D4','B3','A3','D3'],    mel: [['D5',0,1.8],['G5',2,2.0],['F#5',4.5,1.4],['D5',6,2.0]], pad: ['G3','D4'] },
+          { arp: ['D2','A2','E3','F#3','A3','F#3','E3','A2'],  mel: [['A4',0,3.2],['B4',4,1.8],['A4',6,2.0]], pad: ['D3','A3'] },
+          { arp: ['E2','B2','F#3','G3','B3','G3','F#3','B2'],  mel: [['B4',0,1.5],['E5',1.8,1.5],['F#5',3.5,1.2],['G5',5,1.4],['A5',6.5,1.8]], pad: ['E3','G3','B3'] },
+          { arp: ['C2','G2','D3','E3','G3','E3','D3','G2'],    mel: [['G5',0,2.0],['F#5',2.2,1.5],['E5',4,1.8],['D5',6,1.8]], pad: ['C3','E3','G3'] },
+          { arp: ['A2','E3','B3','C4','E4','C4','B3','E3'],    mel: [['E5',0,1.8],['D5',2,1.5],['C5',3.8,1.6],['B4',5.5,1.2],['A4',6.8,1.4]], pad: ['A2','E3','C4'] },
+          { arp: ['D2','A2','E3','F#3','A3','F#3','D3','A2'],  mel: [['B4',0,2.4],['A4',2.6,1.8],['G4',4.6,3.4]], pad: ['D3','F#3','A3'] }
+        ]
+      },
+      {
+        id: 'paper_rabbit_lighthouse', icon: '🐇', name: '纸兔与灯塔', style: 'narrative_piano',
+        beatSec: 0.36, beatsPerBar: 8, barsPerSong: 16, hasStrings: true,
+        bars: [
+          { arp: ['B2','F#3','B3','D4','F#3','B3','D4','F#3'], mel: [['F#5',0,1.5],['E5',2,1.5],['F#5',4,1.5],['A5',6,2.0]], pad: ['B2','F#3'] },
+          { arp: ['G2','D3','G3','B3','D3','G3','B3','D3'],    mel: [['F#5',0,1.5],['E5',2,1.5],['D5',4,2.2],['B4',6.5,1.5]], pad: ['G2','D3'] },
+          { arp: ['D2','A2','D3','F#3','A3','F#3','D3','A2'],  mel: [['D5',0,1.6],['E5',2,1.6],['F#5',4,2.0],['E5',6.2,1.8]], pad: ['D3','A3'] },
+          { arp: ['A2','E3','A3','B3','C#4','B3','A3','E3'],   mel: [['E5',0,3.0],['D5',4,1.8],['C#5',6,2.0]], pad: ['A2','E3'] },
+          { arp: ['B2','F#3','B3','D4','F#3','B3','D4','F#3'], mel: [['F#5',0,1.5],['E5',1.8,1.4],['F#5',3.5,1.4],['B5',5,1.6],['A5',6.6,1.6]], pad: ['B2','D3','F#3'] },
+          { arp: ['G2','D3','G3','B3','D4','B3','G3','D3'],    mel: [['G5',0,2.0],['F#5',2.2,1.6],['E5',4,1.8],['D5',6,2.0]], pad: ['G2','B2','D3'] },
+          { arp: ['E2','B2','E3','G3','B3','G3','E3','B2'],    mel: [['E5',0,1.8],['F#5',2,1.6],['G5',4,2.0],['F#5',6.2,1.8]], pad: ['E3','G3'] },
+          { arp: ['A2','E3','A3','D4','C#4','A3','E3','A2'],   mel: [['E5',0,2.2],['D5',2.5,1.8],['D5',4.5,3.5]], pad: ['A2','E3','A3'] }
+        ]
+      },
+      {
+        id: 'starry_waltz', icon: '🌠', name: '星海摇篮曲', style: 'narrative_piano',
+        beatSec: 0.44, beatsPerBar: 6, barsPerSong: 16, hasStrings: true,
+        bars: [
+          { arp: ['F2','C3','A3','C4','A3','C3'],  mel: [['A4',0,1.8],['C5',2,1.8],['F5',4,2.2]], pad: ['F3','A3'] },
+          { arp: ['E2','C3','G3','C4','G3','C3'],  mel: [['E5',0,2.8],['D5',3,1.4],['C5',4.5,1.6]], pad: ['E3','G3'] },
+          { arp: ['D2','A2','F3','A3','F3','A2'],  mel: [['D5',0,2.2],['C5',2.5,1.5],['A4',4,2.0]], pad: ['D3','F3'] },
+          { arp: ['A2','E3','C4','E4','C4','E3'],  mel: [['C5',0,3.2],['G4',3.5,2.5]], pad: ['A2','E3'] },
+          { arp: ['Bb2','F3','D4','F4','D4','F3'], mel: [['D5',0,1.8],['F5',2,1.8],['G5',4,2.2]], pad: ['Bb2','D3','F3'] },
+          { arp: ['A2','F3','C4','F4','C4','F3'],  mel: [['F5',0,2.2],['E5',2.5,1.5],['C5',4,2.0]], pad: ['A2','C3','F3'] },
+          { arp: ['G2','D3','Bb3','D4','Bb3','D3'],mel: [['Bb4',0,1.8],['C5',2,1.8],['D5',4,2.0]], pad: ['G2','Bb2','D3'] },
+          { arp: ['C2','G2','E3','Bb3','G3','C3'], mel: [['C5',0,2.4],['A4',2.6,3.4]], pad: ['C3','G3'] }
+        ]
+      },
+      {
+        id: 'old_letter_solo', icon: '🍂', name: '旧日信笺', style: 'narrative_piano',
+        beatSec: 0.48, beatsPerBar: 8, barsPerSong: 16, hasStrings: false,
+        bars: [
+          { arp: ['C2','G2','D3','Eb3',null,'G3',null,'D3'],  mel: [['G4',0,2.8],['Bb4',3,1.8],['D5',5,3.0]] },
+          { arp: ['Ab2','Eb3','Bb3','C4',null,'G3',null,'Eb3'],mel: [['C5',0,3.2],['Bb4',4,1.8],['G4',6,2.2]] },
+          { arp: ['Eb2','Bb2','F3','G3',null,'Bb3',null,'F3'], mel: [['Bb4',0,2.4],['C5',2.8,1.8],['Eb5',4.8,3.2]] },
+          { arp: ['Bb2','F3','C4','D4',null,'F3',null,null],   mel: [['D5',0,3.6],['C5',4.2,3.4]] },
+          { arp: ['F2','C3','G3','Ab3',null,'C4',null,'G3'],   mel: [['Ab4',0,2.2],['C5',2.5,2.0],['G5',4.8,3.2]] },
+          { arp: ['Eb2','C3','G3','Bb3',null,'G3',null,'C3'],  mel: [['F5',0,2.2],['Eb5',2.5,2.2],['D5',5,2.8]] },
+          { arp: ['Ab2','Eb3','G3','C4',null,'Eb3',null,null], mel: [['C5',0,3.0],['Bb4',3.5,2.0],['Ab4',5.8,2.2]] },
+          { arp: ['G2','D3','F3','C4',null,'B3',null,null],    mel: [['G4',0,4.5]] }
+        ]
+      },
+      {
+        id: 'tide_homecoming', icon: '🌊', name: '潮汐与归途', style: 'narrative_piano',
+        beatSec: 0.35, beatsPerBar: 8, barsPerSong: 16, hasStrings: true,
+        bars: [
+          { arp: ['F#2','C#3','F#3','A3','C#4','A3','F#3','C#3'], mel: [['A5',0,1.2],['G#5',1.5,1.2],['A5',3,1.2],['E5',4.5,1.6],['A5',6.2,1.6]], pad: ['F#2','C#3'] },
+          { arp: ['D2','A2','D3','F#3','A3','F#3','D3','A2'],     mel: [['F#5',0,2.0],['E5',2.2,1.6],['D5',4,2.2],['C#5',6.5,1.5]], pad: ['D3','A3'] },
+          { arp: ['A2','E3','A3','B3','C#4','B3','A3','E3'],      mel: [['E5',0,1.6],['A5',2,1.8],['B5',4,1.6],['A5',6,2.0]], pad: ['A2','E3'] },
+          { arp: ['E2','B2','E3','F#3','G#3','F#3','E3','B2'],    mel: [['G#5',0,2.6],['F#5',3,2.0],['E5',5.2,2.6]], pad: ['E3','B3'] },
+          { arp: ['F#2','C#3','F#3','A3','C#4','A3','F#3','C#3'], mel: [['C#5',0,1.5],['E5',1.8,1.5],['A5',3.6,2.0],['G#5',5.8,2.0]], pad: ['F#2','A2','C#3'] },
+          { arp: ['D2','A2','D3','F#3','A3','F#3','D3','A2'],     mel: [['F#5',0,2.2],['E5',2.5,1.6],['D5',4.2,1.8],['B4',6.2,1.8]], pad: ['D3','F#3','A3'] },
+          { arp: ['B2','F#3','B3','D4','F#4','D4','B3','F#3'],    mel: [['D5',0,1.8],['E5',2,1.8],['F#5',4,2.0],['E5',6.2,1.8]], pad: ['B2','F#3'] },
+          { arp: ['E2','B2','E3','G#3','B3','G#3','E3','B2'],     mel: [['E5',0,2.2],['C#5',2.5,1.8],['A4',4.6,3.4]], pad: ['E3','G#3','B3'] }
+        ]
+      },
+      // === 原版纯声电钢/钢琴系列 ===
       { id: 'classic_v1', icon: '🎹', name: '经典初遇钢琴', style: 'classic_v1', barMs: 2600, barsPerSong: 16, sparkleChance: 0.65,
         chords: [[174.61, 220.00, 261.63, 329.63], [164.81, 196.00, 246.94, 293.66], [146.83, 174.61, 220.00, 261.63], [130.81, 164.81, 196.00, 246.94]] },
       { id: 'misty_night_piano', icon: '🌫️', name: '雾夜温柔和弦', style: 'classic_v1', barMs: 2750, barsPerSong: 16, sparkleChance: 0.55,
@@ -437,6 +526,7 @@
         chords: [[146.83, 185.00, 220.00, 277.18], [138.59, 164.81, 207.65, 246.94], [123.47, 146.83, 185.00, 220.00], [110.00, 138.59, 164.81, 207.65]] },
       { id: 'solitude_3am', icon: '🌌', name: '凌晨三点独白', style: 'classic_v1', barMs: 2850, barsPerSong: 16, sparkleChance: 0.45,
         chords: [[174.61, 207.65, 261.63, 311.13], [155.56, 196.00, 233.08, 293.66], [138.59, 174.61, 207.65, 261.63], [130.81, 155.56, 196.00, 233.08]] },
+      // === 多彩治愈轻音乐 ===
       { id: 'sakura_box', icon: '🌸', name: '雨后樱花小径', style: 'musicbox', barMs: 2100, barsPerSong: 16,
         chords: [[196.00, 246.94, 293.66, 369.99], [164.81, 196.00, 246.94, 329.63], [130.81, 196.00, 246.94, 329.63], [146.83, 220.00, 293.66, 369.99]],
         melody: [783.99, 659.25, 587.33, 739.99, 659.25, 587.33, 493.88, 587.33] },
@@ -456,7 +546,20 @@
 
     class RoomAudio {
       constructor() {
-        this.ctx = null; this.lofiGain = null; this.rainGain = null; this.rainNode = null; this.lofiTimer = null;
+        this.ctx = null; this.lofiGain = null; this.pianoBus = null; this.rainGain = null; this.rainNode = null; this.lofiTimer = null;
+        this.htmlAudio = new Audio();
+        this.htmlAudio.preload = 'auto';
+        this.htmlAudio.addEventListener('ended', () => {
+          if (!state.lofiPlaying) return;
+          if (state.playMode === 'loop') {
+            this.htmlAudio.currentTime = 0;
+            this.htmlAudio.play().catch(() => {});
+          } else {
+            this.pickRandomTrack(true);
+            if (this.onTrackChange) this.onTrackChange(this.getCurrentTrack(), true);
+            this.startLofi();
+          }
+        });
         this.trackIdx = (typeof state.trackIdx === 'number' && state.trackIdx >= 0 && state.trackIdx < PLAYLIST.length) ? state.trackIdx : 0;
         this.barCount = 0; this.onTrackChange = null;
       }
@@ -466,16 +569,47 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AC();
           this.lofiGain = this.ctx.createGain();
-          this.lofiGain.gain.value = (state.lofiVolume / 100) * 0.26;
+          this.lofiGain.gain.value = (state.lofiVolume / 100) * 0.28;
           this.lofiGain.connect(this.ctx.destination);
+
+          // Warm Algorithmic Concert-Hall Reverb Bus for Expressive Acoustic Piano!
+          this.pianoBus = this.ctx.createGain();
+          this.pianoBus.gain.value = 1.0;
+          const dry = this.ctx.createGain(); dry.gain.value = 0.78;
+          const wet = this.ctx.createGain(); wet.gain.value = 0.34;
+          const conv = this.ctx.createConvolver();
+          const irLen = Math.floor(this.ctx.sampleRate * 2.1);
+          const irBuf = this.ctx.createBuffer(2, irLen, this.ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = irBuf.getChannelData(ch);
+            for (let i = 0; i < irLen; i++) {
+              d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6);
+            }
+          }
+          conv.buffer = irBuf;
+          const revFlt = this.ctx.createBiquadFilter(); revFlt.type = 'lowpass'; revFlt.frequency.value = 2400;
+          this.pianoBus.connect(dry); dry.connect(this.lofiGain);
+          this.pianoBus.connect(conv); conv.connect(revFlt); revFlt.connect(wet); wet.connect(this.lofiGain);
+
           this.rainGain = this.ctx.createGain();
           this.rainGain.gain.value = 0;
           this.rainGain.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') this.ctx.resume();
       }
-      setLofiVolume(v) { if (this.lofiGain && this.ctx) this.lofiGain.gain.setTargetAtTime((v / 100) * 0.28, this.ctx.currentTime, 0.08); }
+      setLofiVolume(v) {
+        this.htmlAudio.volume = Math.max(0, Math.min(1, v / 100));
+        if (this.lofiGain && this.ctx) this.lofiGain.gain.setTargetAtTime((v / 100) * 0.30, this.ctx.currentTime, 0.08);
+      }
       setRainVolume(v) { if (this.rainGain && this.ctx && state.rainSound) this.rainGain.gain.setTargetAtTime((v / 100) * 0.22, this.ctx.currentTime, 0.15); }
+      addLocalTrack(file) {
+        const url = URL.createObjectURL(file);
+        const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 18);
+        PLAYLIST.unshift({ id: 'local_' + Date.now() + Math.random(), icon: '💿', name: cleanName, style: 'local_file', url });
+        this.trackIdx = 0;
+        state.trackIdx = 0;
+        return PLAYLIST[0];
+      }
       pickRandomTrack(avoidCurrent = true) {
         let next = Math.floor(Math.random() * PLAYLIST.length);
         if (avoidCurrent && next === this.trackIdx) next = (next + 1 + Math.floor(Math.random() * (PLAYLIST.length - 1))) % PLAYLIST.length;
@@ -490,6 +624,51 @@
         env.gain.exponentialRampToValueAtTime(0.0008, start + dur);
         osc.connect(filter); filter.connect(env); env.connect(this.lofiGain);
         osc.start(start); osc.stop(start + dur + 0.06);
+      }
+      // Expressive Concert Felt/Grand Piano voice with multi-harmonics & reverb sustain!
+      playAcousticPianoNote(freq, start, dur, vel = 0.65) {
+        if (!freq) return;
+        const t0 = start + (Math.random() - 0.5) * 0.008; // Gentle human rubato
+        const safeT = Math.max(this.ctx.currentTime, t0);
+        const master = this.ctx.createGain();
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        const bright = 850 + vel * 2000;
+        flt.frequency.setValueAtTime(bright, safeT);
+        flt.frequency.exponentialRampToValueAtTime(360, safeT + Math.max(0.6, dur * 1.1));
+
+        master.gain.setValueAtTime(0.0001, safeT);
+        master.gain.linearRampToValueAtTime(vel * 0.22, safeT + 0.012);
+        master.gain.exponentialRampToValueAtTime(vel * 0.07, safeT + 0.28);
+        master.gain.exponentialRampToValueAtTime(0.0006, safeT + dur + 0.55);
+
+        // Fundamental + 2nd & 3rd piano harmonics
+        const partials = [[1.0, 'triangle', 1.0, 1.0], [2.001, 'sine', 0.34, 0.58], [3.003, 'sine', 0.10, 0.28]];
+        partials.forEach(([mult, type, gainW, decayM]) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.value = freq * mult;
+          g.gain.setValueAtTime(gainW, safeT);
+          g.gain.exponentialRampToValueAtTime(0.001, safeT + Math.max(0.15, (dur + 0.45) * decayM));
+          o.connect(g); g.connect(flt);
+          o.start(safeT); o.stop(safeT + dur + 0.65);
+        });
+        flt.connect(master); master.connect(this.pianoBus);
+      }
+      // Warm cinematic cello / string pad cushion (To the Moon signature swell!)
+      playStringPad(notes, start, dur, vol = 0.042) {
+        notes.forEach(name => {
+          const freq = N(name); if (!freq) return;
+          [-4, 4].forEach(det => {
+            const o = this.ctx.createOscillator(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det;
+            flt.type = 'lowpass'; flt.frequency.value = 540;
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.linearRampToValueAtTime(vol, start + Math.min(0.85, dur * 0.35));
+            g.gain.exponentialRampToValueAtTime(0.0006, start + dur + 0.4);
+            o.connect(flt); flt.connect(g); g.connect(this.pianoBus);
+            o.start(start); o.stop(start + dur + 0.5);
+          });
+        });
       }
       playClassicV1Chord(notes, now, sparkleChance = 0.65) {
         notes.forEach((freq, idx) => {
@@ -515,40 +694,75 @@
       }
       playTrackBar() {
         if (!state.lofiPlaying || !this.ctx) return;
-        const track = this.getCurrentTrack(), now = this.ctx.currentTime;
-        const chord = track.chords[this.barCount % track.chords.length];
-        const dur = (track.barMs / 1000) * 1.08;
-        if (track.style === 'classic_v1') {
-          this.playClassicV1Chord(chord, now, track.sparkleChance ?? 0.65);
-        } else if (track.style === 'musicbox') {
-          this.playTone(chord[0], now, dur, 0.09, 'sine', 600);
-          [chord[1] * 2, chord[2] * 2, chord[3] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => {
-            this.playTone(f, now + i * 0.42, 0.85, 0.085, 'sine', 2600);
-            this.playTone(f * 2, now + i * 0.42, 0.32, 0.02, 'triangle', 3200);
+        const track = this.getCurrentTrack();
+        if (track.style === 'local_file') {
+          this.htmlAudio.src = track.url;
+          this.htmlAudio.volume = Math.max(0, Math.min(1, state.lofiVolume / 100));
+          this.htmlAudio.play().catch(() => {});
+          return;
+        }
+        const now = this.ctx.currentTime;
+        let nextDelayMs = track.barMs || 2500;
+
+        if (track.style === 'narrative_piano') {
+          const bar = track.bars[this.barCount % track.bars.length];
+          const bSec = track.beatSec;
+          nextDelayMs = Math.round(bSec * track.beatsPerBar * 1000);
+          // Left-hand flowing broken arpeggio with sustain pedal warmth
+          bar.arp.forEach((nName, idx) => {
+            if (!nName) return;
+            const vel = idx === 0 ? 0.54 : (idx % 2 === 0 ? 0.42 : 0.34);
+            this.playAcousticPianoNote(N(nName), now + idx * bSec, bSec * (idx === 0 ? 4.2 : 2.6), vel);
           });
-        } else if (track.style === 'felt') {
-          chord.forEach((f, i) => this.playTone(f, now + i * 0.09, dur * 1.1, 0.13, 'sine', 780));
-          const m = track.melody[this.barCount % track.melody.length];
-          this.playTone(m, now + 0.9, 1.4, 0.08, 'triangle', 950);
-          this.playTone(m * 1.5, now + 1.85, 1.0, 0.045, 'sine', 1100);
-        } else if (track.style === 'harp') {
-          [...chord, chord[1] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => this.playTone(f, now + i * 0.26, 1.05, 0.09, 'triangle', 1500));
-        } else if (track.style === 'marimba') {
-          this.playTone(chord[0], now, 0.7, 0.11, 'sine', 650);
-          this.playTone(chord[0] * 1.5, now + 0.95, 0.6, 0.08, 'sine', 650);
-          [0, 0.45, 0.9, 1.35].forEach((off, idx) => this.playTone(chord[idx % chord.length] * 2, now + off, 0.42, 0.085, 'sine', 1400));
-          this.playTone(track.melody[this.barCount % track.melody.length], now + 0.65, 0.55, 0.07, 'triangle', 1500);
+          // Right-hand singing lyrical melody
+          bar.mel.forEach(([nName, beatOff, durBeats], i) => {
+            const vel = 0.62 + (i === 0 ? 0.08 : 0);
+            this.playAcousticPianoNote(N(nName), now + beatOff * bSec, durBeats * bSec * 1.18, vel);
+          });
+          // Subtle swelling cello / string pad on emotional phrase peaks
+          if (track.hasStrings && bar.pad && (this.barCount % 8 >= 4 || this.barCount >= 8)) {
+            this.playStringPad(bar.pad, now, bSec * track.beatsPerBar, 0.032);
+          }
         } else {
-          this.playTone(chord[0], now, dur * 0.9, 0.09, 'sine', 650);
-          [chord[1] * 2, chord[3] * 2, chord[2] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => this.playTone(f, now + i * 0.46, 0.72, 0.095, 'triangle', 1350));
+          const chord = track.chords[this.barCount % track.chords.length];
+          const dur = (track.barMs / 1000) * 1.08;
+          if (track.style === 'classic_v1') {
+            this.playClassicV1Chord(chord, now, track.sparkleChance ?? 0.65);
+          } else if (track.style === 'musicbox') {
+            this.playTone(chord[0], now, dur, 0.09, 'sine', 600);
+            [chord[1] * 2, chord[2] * 2, chord[3] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => {
+              this.playTone(f, now + i * 0.42, 0.85, 0.085, 'sine', 2600);
+              this.playTone(f * 2, now + i * 0.42, 0.32, 0.02, 'triangle', 3200);
+            });
+          } else if (track.style === 'felt') {
+            chord.forEach((f, i) => this.playTone(f, now + i * 0.09, dur * 1.1, 0.13, 'sine', 780));
+            const m = track.melody[this.barCount % track.melody.length];
+            this.playTone(m, now + 0.9, 1.4, 0.08, 'triangle', 950);
+            this.playTone(m * 1.5, now + 1.85, 1.0, 0.045, 'sine', 1100);
+          } else if (track.style === 'harp') {
+            [...chord, chord[1] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => this.playTone(f, now + i * 0.26, 1.05, 0.09, 'triangle', 1500));
+          } else if (track.style === 'marimba') {
+            this.playTone(chord[0], now, 0.7, 0.11, 'sine', 650);
+            this.playTone(chord[0] * 1.5, now + 0.95, 0.6, 0.08, 'sine', 650);
+            [0, 0.45, 0.9, 1.35].forEach((off, idx) => this.playTone(chord[idx % chord.length] * 2, now + off, 0.42, 0.085, 'sine', 1400));
+            this.playTone(track.melody[this.barCount % track.melody.length], now + 0.65, 0.55, 0.07, 'triangle', 1500);
+          } else {
+            this.playTone(chord[0], now, dur * 0.9, 0.09, 'sine', 650);
+            [chord[1] * 2, chord[3] * 2, chord[2] * 2, track.melody[this.barCount % track.melody.length]].forEach((f, i) => this.playTone(f, now + i * 0.46, 0.72, 0.095, 'triangle', 1350));
+          }
         }
         this.barCount++;
         if (state.playMode !== 'loop' && this.barCount >= track.barsPerSong) {
           this.pickRandomTrack(true);
           if (this.onTrackChange) this.onTrackChange(this.getCurrentTrack(), true);
+          const nt = this.getCurrentTrack();
+          if (nt.style === 'local_file') {
+            this.lofiTimer = setTimeout(() => this.playTrackBar(), nextDelayMs);
+            return;
+          }
         }
         if (this.lofiTimer) clearTimeout(this.lofiTimer);
-        this.lofiTimer = setTimeout(() => this.playTrackBar(), this.getCurrentTrack().barMs);
+        this.lofiTimer = setTimeout(() => this.playTrackBar(), nextDelayMs);
       }
       startLofi(forceIdx = null) {
         this.ensureCtx(); this.stopLofi();
@@ -561,7 +775,11 @@
         else this.pickRandomTrack(true);
         state.lofiPlaying = true; this.stopLofi(); this.playTrackBar(); return this.getCurrentTrack();
       }
-      stopLofi() { if (this.lofiTimer) { clearTimeout(this.lofiTimer); this.lofiTimer = null; } }
+      stopLofi() {
+        if (this.lofiTimer) { clearTimeout(this.lofiTimer); this.lofiTimer = null; }
+        this.htmlAudio.pause();
+        this.htmlAudio.currentTime = 0;
+      }
       startRain() {
         this.ensureCtx();
         if (!this.rainNode) {
@@ -1994,6 +2212,38 @@
       }
     }
 
+    function renderPlaylistGrid() {
+      const playlistGrid = document.getElementById('playlistGrid');
+      playlistGrid.innerHTML = '';
+      document.getElementById('playlistHeader').textContent = `🎧 房间声景（${PLAYLIST.length} 首）`;
+      PLAYLIST.forEach((tr, idx) => {
+        const b = document.createElement('button');
+        b.dataset.track = idx;
+        b.className = 'pill-btn track-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-xs cursor-pointer text-left truncate';
+        b.innerHTML = `<span>${tr.icon}</span><span class="truncate">${tr.name}</span>`;
+        b.addEventListener('click', () => {
+          state.lofiPlaying = true; audio.startLofi(idx);
+          showToast(tr.icon, `正在播放：「${tr.name}」（${state.playMode === 'loop' ? '单曲循环' : '播完随机切歌'}）`);
+          syncUI();
+        });
+        playlistGrid.appendChild(b);
+      });
+    }
+
+    document.getElementById('importMusicBtn').addEventListener('click', () => document.getElementById('localMusicInput').click());
+    document.getElementById('localMusicInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let lastAdded = null;
+      files.forEach(f => { lastAdded = audio.addLocalTrack(f); });
+      renderPlaylistGrid();
+      state.lofiPlaying = true;
+      audio.startLofi(0);
+      showToast('💿', `已导入 ${files.length} 首本地曲目，正在播放「${lastAdded.name}」`);
+      syncUI();
+      e.target.value = '';
+    });
+
     function buildGrids() {
       const themeGrid = document.getElementById('themeGrid');
       Object.entries(THEMES).forEach(([key, t]) => {
@@ -2038,19 +2288,7 @@
         toggleGrid.appendChild(b);
       });
 
-      const playlistGrid = document.getElementById('playlistGrid');
-      PLAYLIST.forEach((tr, idx) => {
-        const b = document.createElement('button');
-        b.dataset.track = idx;
-        b.className = 'pill-btn track-btn flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-xs cursor-pointer text-left truncate';
-        b.innerHTML = `<span>${tr.icon}</span><span class="truncate">${tr.name}</span>`;
-        b.addEventListener('click', () => {
-          state.lofiPlaying = true; audio.startLofi(idx);
-          showToast(tr.icon, `正在播放：「${tr.name}」（${state.playMode === 'loop' ? '单曲循环' : '播完随机切歌'}）`);
-          syncUI();
-        });
-        playlistGrid.appendChild(b);
-      });
+      renderPlaylistGrid();
 
       const propsGrid = document.getElementById('propsGrid');
       [{ key: 'showCat', label: '陪伴小猫', icon: '🐱' }, { key: 'showPeachCat', label: '蜜桃比心猫', icon: '🍑' }, { key: 'showBubuDudu', label: '一二和布布', icon: '🐻' }, { key: 'showPlant', label: '龟背竹', icon: '🌿' }, { key: 'showCoffee', label: '热拿铁', icon: '☕' }, { key: 'showBeanbag', label: '懒人沙发', icon: '🛋️' }].forEach(item => {
